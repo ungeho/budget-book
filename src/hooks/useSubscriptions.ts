@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import type { Subscription } from '../types';
-import { loadSubscriptions, saveSubscriptions } from '../utils/storage';
+import { api } from '../utils/api';
 
 export interface SubscriptionInput {
   name: string;
@@ -12,11 +12,11 @@ export interface SubscriptionInput {
 }
 
 export function useSubscriptions() {
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>(loadSubscriptions);
+  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
 
   useEffect(() => {
-    saveSubscriptions(subscriptions);
-  }, [subscriptions]);
+    api.getSubscriptions().then(setSubscriptions).catch(console.error);
+  }, []);
 
   const addSubscription = useCallback((input: SubscriptionInput) => {
     const newSub: Subscription = {
@@ -24,10 +24,12 @@ export function useSubscriptions() {
       id: crypto.randomUUID(),
     };
     setSubscriptions((prev) => [...prev, newSub]);
+    api.addSubscription(newSub).catch(console.error);
   }, []);
 
   const deleteSubscription = useCallback((id: string) => {
     setSubscriptions((prev) => prev.filter((s) => s.id !== id));
+    api.deleteSubscription(id).catch(console.error);
   }, []);
 
   const monthlyCost = useMemo(() => {

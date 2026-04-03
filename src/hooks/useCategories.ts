@@ -1,10 +1,17 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import type { TransactionType } from '../types';
-import { loadCategories, saveCategories } from '../utils/storage';
+import { api } from '../utils/api';
 
 export function useCategories() {
-  const [expenseCategories, setExpenseCategories] = useState<string[]>(() => loadCategories('支出'));
-  const [incomeCategories, setIncomeCategories] = useState<string[]>(() => loadCategories('収入'));
+  const [expenseCategories, setExpenseCategories] = useState<string[]>([]);
+  const [incomeCategories, setIncomeCategories] = useState<string[]>([]);
+
+  useEffect(() => {
+    api.getCategories().then(({ expense, income }) => {
+      setExpenseCategories(expense);
+      setIncomeCategories(income);
+    }).catch(console.error);
+  }, []);
 
   const addCategory = useCallback((type: TransactionType, name: string) => {
     const trimmed = name.trim();
@@ -12,15 +19,12 @@ export function useCategories() {
 
     if (type === '支出') {
       if (expenseCategories.includes(trimmed)) return false;
-      const next = [...expenseCategories, trimmed];
-      setExpenseCategories(next);
-      saveCategories('支出', next);
+      setExpenseCategories((prev) => [...prev, trimmed]);
     } else {
       if (incomeCategories.includes(trimmed)) return false;
-      const next = [...incomeCategories, trimmed];
-      setIncomeCategories(next);
-      saveCategories('収入', next);
+      setIncomeCategories((prev) => [...prev, trimmed]);
     }
+    api.addCategory(type, trimmed).catch(console.error);
     return true;
   }, [expenseCategories, incomeCategories]);
 

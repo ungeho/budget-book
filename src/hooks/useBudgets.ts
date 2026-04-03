@@ -1,13 +1,13 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import type { Budget, BudgetStatus, CategorySummary } from '../types';
-import { loadBudgets, saveBudgets } from '../utils/storage';
+import { api } from '../utils/api';
 
 export function useBudgets() {
-  const [budgets, setBudgets] = useState<Budget[]>(loadBudgets);
+  const [budgets, setBudgets] = useState<Budget[]>([]);
 
   useEffect(() => {
-    saveBudgets(budgets);
-  }, [budgets]);
+    api.getBudgets().then(setBudgets).catch(console.error);
+  }, []);
 
   const setBudget = useCallback((category: string, amount: number) => {
     setBudgets((prev) => {
@@ -15,12 +15,18 @@ export function useBudgets() {
       if (amount > 0) {
         return [...filtered, { category, amount }];
       }
-      return filtered; // amount 0 なら削除
+      return filtered;
     });
+    if (amount > 0) {
+      api.setBudget(category, amount).catch(console.error);
+    } else {
+      api.deleteBudget(category).catch(console.error);
+    }
   }, []);
 
   const deleteBudget = useCallback((category: string) => {
     setBudgets((prev) => prev.filter((b) => b.category !== category));
+    api.deleteBudget(category).catch(console.error);
   }, []);
 
   return { budgets, setBudget, deleteBudget };
